@@ -61,7 +61,24 @@ The included `ingress-route.yaml` is configured for Traefik. Modify for your ing
 
 ## Persistent Storage
 
-Configure appropriate PersistentVolumeClaims for your cluster storage class. The `DATA_PATH` environment variable in `.env` sets the host path for persistence.
+Storage is **NFS-backed**, matching the Tasmota manager (`tasmota` namespace), so
+the database and backups survive node loss and are shareable:
+
+```yaml
+volumes:
+  - name: nfs-data
+    nfs:
+      server: 192.168.0.91
+      path: /share/kube-volumes/wled-manager
+```
+
+with `backups` and `database` subPath mounts at `/app/backups` and
+`/app/database`.
+
+> Previously this deployment used a node-local `hostPath`
+> (`/mnt/data/wled-manager`). It was migrated to NFS with the existing data
+> copied across. If you deploy elsewhere, set the NFS `server`/`path` to suit
+> your environment, or substitute an equivalent RWX PersistentVolumeClaim.
 
 ---
 

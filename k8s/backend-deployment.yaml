@@ -69,14 +69,15 @@ spec:
               cpu: 500m
               memory: 512Mi
           volumeMounts:
-            - name: local-data
+            - name: nfs-data
               mountPath: /app/backups
               subPath: backups
-            - name: local-data
+            - name: nfs-data
               mountPath: /app/database
               subPath: database
       volumes:
-        - name: local-data
-          hostPath:
-            path: /tmp/wled-manager
-            type: DirectoryOrCreate
+        # Storage parity with tasmota-manager: durable NFS instead of node-local hostPath.
+        - name: nfs-data
+          nfs:
+            server: 192.168.0.91
+            path: /share/kube-volumes/wled-manager
