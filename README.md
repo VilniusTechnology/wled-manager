@@ -32,6 +32,7 @@ Use cases:
 ## Features
 
 - **🔍 Device Discovery** - Automatically detect WLED devices on your local network
+- **🔌 WebSerial Installer** - Flash official WLED firmware binaries over USB and provision WiFi via serial
 - **📡 mDNS Support** - Resolve devices by hostname even when IPs change (DHCP-friendly)
 - **📊 Dashboard** - Real-time overview of all your devices with status monitoring
 - **💾 Automated Backups** - Schedule automatic backups of device configurations

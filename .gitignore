@@ -123,3 +123,4 @@ backups/*
 
 # System
 .DS_Store
+*.bin.gz

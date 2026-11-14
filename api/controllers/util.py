@@ -176,6 +176,7 @@ from api.controllers.device_ota import router as device_ota_router
 from api.controllers.scheduler import router as scheduler_router
 from api.controllers.email_controller import router as email_router
 from api.controllers.passwords import router as passwords_router
+from api.controllers.serial_firmware import router as serial_firmware_router
 
 # Create an api router with /api prefix
 from fastapi import APIRouter
@@ -193,6 +194,7 @@ api_router.include_router(device_ota_router)
 api_router.include_router(scheduler_router)
 api_router.include_router(email_router)
 api_router.include_router(passwords_router)
+api_router.include_router(serial_firmware_router)
 
 # Include the api router in the main app
 app.include_router(api_router)

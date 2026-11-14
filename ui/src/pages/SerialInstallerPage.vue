@@ -599,6 +599,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { webSerialService, type ChipInfo, type FlashProgress } from '../services/esptool-service'
+import { buildApiUrl } from '../utils/apiConfig'
 
 // Types for GitHub API response
 interface GithubAsset {
@@ -758,7 +759,7 @@ const loadOfficialReleases = async () => {
   isLoadingReleases.value = true
   releasesError.value = ''
   try {
-    const res = await fetch('https://api.github.com/repos/Aircoookie/WLED/releases?per_page=15')
+    const res = await fetch(buildApiUrl('/firmware/releases'))
     if (!res.ok) throw new Error('Failed to fetch WLED releases')
     const releases: GithubRelease[] = await res.json()
     if (releases.length > 0) {
@@ -836,11 +837,10 @@ const startFlashOperation = async () => {
 
     if (firmwareSourceMode.value === 'official' && selectedOfficialBinary.value) {
       flashProgress.statusText = `Fetching ${selectedOfficialBinary.value.name}...`
-      // Fetch binary directly from Github
-      // Note: github provides CORS headers for asset downloads usually, but if not we might need a proxy.
-      // Usually github releases direct URLs are CORS enabled for browser downloads.
-      const res = await fetch(selectedOfficialBinary.value.browser_download_url)
-      if (!res.ok) throw new Error('Failed to download binary from GitHub')
+      // Fetch binary through backend proxy to avoid CORS and redirect issues
+      const downloadUrl = buildApiUrl(`/firmware/download?url=${encodeURIComponent(selectedOfficialBinary.value.browser_download_url)}`)
+      const res = await fetch(downloadUrl)
+      if (!res.ok) throw new Error(`Failed to download binary: HTTP ${res.status}`)
       binaryData = await res.arrayBuffer()
     } else if (firmwareSourceMode.value === 'upload' && uploadedFileBlob.value) {
       binaryData = uploadedFileBlob.value
@@ -850,9 +850,12 @@ const startFlashOperation = async () => {
       throw new Error('No firmware binary available to flash')
     }
 
-    // Ensure we are connected
-    if (!connectedChip.value) {
+    // Ensure we are connected and ESPLoader is active
+    if (!connectedChip.value || !webSerialService.hasLoader()) {
       await connectDevice()
+      if (!connectedChip.value || !webSerialService.hasLoader()) {
+        return
+      }
     }
     
     const offset = parseInt(flashOffsetHex.value, 16) || 0;

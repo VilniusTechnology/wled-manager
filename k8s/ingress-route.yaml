@@ -7,7 +7,7 @@ spec:
   entryPoints:
     - web
   routes:
-    # WebSocket routes - must come first
+    # WebSocket routes - these must come first for proper matching
     - match: (Host(`wled-manager.home`) || Host(`serveris.local`)) && PathPrefix(`/ws`)
       kind: Rule
       services:
@@ -25,7 +25,7 @@ spec:
       services:
         - name: wled-manager-backend
           port: 8000
-    # UI routes - catch-all
+    # UI routes - must be last as catch-all
     - match: Host(`wled-manager.home`) || Host(`serveris.local`)
       kind: Rule
       services:

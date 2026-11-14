@@ -34,6 +34,10 @@ export class WebSerialService {
     return this.port !== null
   }
 
+  public hasLoader(): boolean {
+    return this.esploader !== null
+  }
+
   public setLogger(callback: (log: string) => void) {
     this.logCallback = callback
   }
@@ -169,9 +173,9 @@ export class WebSerialService {
       })
     }
 
-    // Reset device to boot into Tasmota
+    // Reset device to boot into WLED
     try {
-      this.log('Rebooting device into Tasmota...')
+      this.log('Rebooting device into WLED...')
       await this.esploader.after('hard_reset')
     } catch (e) {
       this.log(`Reset notification: ${e}`)
