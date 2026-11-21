@@ -1,3 +1,0 @@
-- [ ] Mass MQTT update
-- [ ] Mass WiFi update
-- [x] Mass backup from /devices (`POST /devices/backup-all` implemented in `api/controllers/device_backup.py`)
