@@ -1,9 +1,12 @@
 import sqlite3
 import os
 import sys
+import threading
+from contextlib import contextmanager
 
 DB_PATH = None
 DB_INITIALIZED = False
+_DB_LOCK = threading.RLock()
 
 def get_db_path():
     global DB_PATH, DB_INITIALIZED
@@ -32,15 +35,42 @@ def get_db_path():
     
     return DB_PATH
 
+@contextmanager
 def get_connection():
-    conn = sqlite3.connect(get_db_path(), timeout=30.0)
-    # Enable Write-Ahead Logging for better concurrency
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    return conn
+    """
+    Context manager providing serialized, properly closed SQLite connections.
+
+    Serialization via _DB_LOCK prevents concurrent NFSv3 file-lock contention
+    (e.g. 19 parallel health-check workers writing simultaneously), and
+    explicit conn.close() prevents leaked file descriptors / NFS lock handles.
+    """
+    with _DB_LOCK:
+        conn = sqlite3.connect(get_db_path(), timeout=30.0)
+        try:
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
 
 def create_table():
+    # Default to DELETE journal mode (NFSv3-safe; WAL relies on shared memory
+    # and POSIX byte-range locks that stall/deadlock over NFS).
+    journal_mode = os.getenv("SQLITE_JOURNAL_MODE", "DELETE").upper()
+    if journal_mode not in {"DELETE", "TRUNCATE", "PERSIST", "MEMORY", "WAL", "OFF"}:
+        journal_mode = "DELETE"
+
     with get_connection() as conn:
+        if journal_mode != "WAL":
+            try:
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            except sqlite3.OperationalError:
+                pass
+        conn.execute(f"PRAGMA journal_mode={journal_mode};")
         # Rename old table if exists and new table doesn't
         cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='wled_devices'")
         if cursor.fetchone():

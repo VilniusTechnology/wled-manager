@@ -102,10 +102,11 @@ def list_routes():
     return {"endpoints": get_api_routes()}
 
 @app.get("/health", summary="Health Check")
-def health_check():
+async def health_check():
     """
     Health check endpoint for Kubernetes probes.
-    Returns 200 OK if the service is running.
+    Runs directly on the event loop so worker threadpool contention cannot
+    trigger false liveness probe kills.
     """
     return {"status": "healthy"}
 
